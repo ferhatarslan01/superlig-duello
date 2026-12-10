@@ -44,6 +44,7 @@
    "champions:kart",
    "conf:asist",
    "conf:gol",
+   "conf:kart",
    "europa:asist",
    "europa:gol",
    "europa:kart"
@@ -637,7 +638,7 @@
    "kart"
   ]
  },
- "avrupa_son": "2026-12-10T18:33:23.375064+00:00",
+ "avrupa_son": "2026-12-10T19:03:43.613471+00:00",
  "h2h": {
   "m_2d7YyQ": "bos",
   "m_4KgMsz": "2026-11-07T06:21:37.269087+00:00",
