@@ -37,17 +37,9 @@
  ],
  "liderler_hafta": "2026-W43",
  "avrupa": {
-  "hafta": "2026-W49",
+  "hafta": "2026-W50",
   "gonderilen": [
-   "champions:asist",
-   "champions:gol",
-   "champions:kart",
-   "conf:asist",
-   "conf:gol",
-   "conf:kart",
-   "europa:asist",
-   "europa:gol",
-   "europa:kart"
+   "champions:gol"
   ]
  },
  "oncesi": {
@@ -638,7 +630,7 @@
    "kart"
   ]
  },
- "avrupa_son": "2026-12-03T19:10:21.378249+00:00",
+ "avrupa_son": "2026-12-10T15:01:31.280248+00:00",
  "h2h": {
   "m_2d7YyQ": "bos",
   "m_4KgMsz": "2026-11-07T06:21:37.269087+00:00",
