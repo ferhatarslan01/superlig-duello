@@ -44,7 +44,8 @@
   "gonderilen": [
    "champions:asist",
    "champions:gol",
-   "champions:kart"
+   "champions:kart",
+   "europa:gol"
   ]
  },
  "oncesi": {
@@ -698,7 +699,7 @@
    "kart"
   ]
  },
- "avrupa_son": "2026-12-17T16:03:51.692937+00:00",
+ "avrupa_son": "2026-12-17T16:35:14.748084+00:00",
  "h2h": {
   "m_2d7YyQ": "bos",
   "m_4KgMsz": "2026-11-07T06:21:37.269087+00:00",
