@@ -42,6 +42,7 @@
  "avrupa": {
   "hafta": "2026-W51",
   "gonderilen": [
+   "champions:asist",
    "champions:gol"
   ]
  },
@@ -696,7 +697,7 @@
    "kart"
   ]
  },
- "avrupa_son": "2026-12-17T15:00:16.343276+00:00",
+ "avrupa_son": "2026-12-17T15:30:44.310531+00:00",
  "h2h": {
   "m_2d7YyQ": "bos",
   "m_4KgMsz": "2026-11-07T06:21:37.269087+00:00",
