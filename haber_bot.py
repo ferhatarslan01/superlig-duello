@@ -58,6 +58,7 @@ def gemini(prompt):
 
 
 GUNLUK_LIMIT = 8
+CALISMA_LIMIT = 2  # bir calismada en fazla bu kadar paylasim
 
 
 def buffer_gonder(metin):
@@ -103,6 +104,8 @@ def calistir(saat):
     _, konular = haber.calistir(saat)
     yeni = 0
     for c in konular:
+        if yeni >= CALISMA_LIMIT:
+            break
         if c["kaynak_sayisi"] < int(os.environ.get("HABER_MIN_KAYNAK", "2")):
             continue
         anahtar = "|".join(sorted(haber.kume(c["haberler"][0]["baslik"])))
