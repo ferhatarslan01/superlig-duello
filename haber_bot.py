@@ -1,4 +1,4 @@
-"""Haber botu (DENEME MODU, paylasmaz): haberin TAM sayfasini okur, sonucu somut yazan tweet uretir.
+"""Haber botu (HABER_CANLI=1 ise X'e paylasir, aksi halde yalniz kayit): haberin TAM sayfasini okur, sonucu somut yazan tweet uretir.
 
 Akis: RSS tara -> en az 2 kaynakli konular -> tam sayfa metni -> Gemini "sonuc var mi? tek cumle tweet"
 -> filtre (tiklatma/iddia/belirsiz elenir) -> data/haber_deneme.json (gonderilmedi, yalniz kayit).
@@ -57,6 +57,29 @@ def gemini(prompt):
     return json.loads(json.loads(r.read())["candidates"][0]["content"]["parts"][0]["text"])
 
 
+GUNLUK_LIMIT = 8
+
+
+def buffer_gonder(metin):
+    """X kanalina yalniz metin (Buffer, hemen paylas). BUFFER_API_KEY / BUFFER_CHANNEL_ID gerekir."""
+    sorgu = """mutation CreatePost($text: String!, $channelId: ChannelId!) {
+      createPost(input: {text: $text, channelId: $channelId, schedulingType: automatic, mode: shareNow}) {
+        ... on PostActionSuccess { post { id } }
+        ... on MutationError { message }
+      }
+    }"""
+    govde = json.dumps({"query": sorgu, "variables": {"text": metin, "channelId": os.environ["BUFFER_CHANNEL_ID"]}}).encode()
+    istek = urllib.request.Request("https://api.buffer.com", govde, {
+        "Content-Type": "application/json", "Authorization": "Bearer " + os.environ["BUFFER_API_KEY"]})
+    yanit = json.load(urllib.request.urlopen(istek, timeout=60))
+    if yanit.get("errors"):
+        raise RuntimeError(f"Buffer: {yanit['errors']}")
+    sonuc = yanit["data"]["createPost"]
+    if "message" in sonuc:
+        raise RuntimeError("Buffer: " + sonuc["message"])
+    return sonuc["post"]["id"]
+
+
 def sonuc_cikar(c):
     for h in c["haberler"]:
         try:
@@ -91,11 +114,22 @@ def calistir(saat):
             print("elendi (sonuc yok/belirsiz):", c["haberler"][0]["baslik"])
             continue
         kaynaklar = ", ".join(sorted({h["kaynak"] for h in c["haberler"]}))
-        etiket = " ".join(haber.ETIKET[t] for t in c["takimlar"])
-        taslak = f"{tweet}\n\nKaynak: {kaynaklar}\n{etiket} #SüperLig"
+        taslak = f"{tweet}\n\nKaynak: {kaynaklar}"
+        durum = "gonderilmedi-deneme"
+        if os.environ.get("HABER_CANLI") == "1":
+            bugun = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+            if sum(1 for k in kayit if k.get("durum") == "paylasildi" and k["zaman"][:10] == bugun) >= GUNLUK_LIMIT:
+                durum = "limit-doldu"
+            else:
+                try:
+                    durum = "paylasildi:" + buffer_gonder(taslak)
+                    durum = "paylasildi"
+                except Exception as e:
+                    print("paylasim hatasi:", e, file=sys.stderr)
+                    durum = "hata"
         kayit.append({"zaman": datetime.now(timezone.utc).isoformat(), "tur": c["tur"], "taslak": taslak,
-                      "linkler": [h["link"] for h in c["haberler"]], "durum": "gonderilmedi-deneme"})
-        print("TASLAK:\n" + taslak + "\n")
+                      "linkler": [h["link"] for h in c["haberler"]], "durum": durum})
+        print("TASLAK (" + durum + "):\n" + taslak + "\n")
         yeni += 1
     DATA.mkdir(exist_ok=True)
     GORULEN.write_text(json.dumps(sorted(gorulen)[-500:], ensure_ascii=False), encoding="utf-8")
