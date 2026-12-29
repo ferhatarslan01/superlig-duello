@@ -12,7 +12,7 @@ import os
 import re
 import sys
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import haber
@@ -67,13 +67,14 @@ X_KANAL = os.environ.get("HABER_KANAL_ID") or "6b27776301be4a856c831528"
 
 def buffer_gonder(metin):
     """X kanalina yalniz metin (Buffer, hemen paylas). BUFFER_API_KEY / BUFFER_CHANNEL_ID gerekir."""
-    sorgu = """mutation CreatePost($text: String!, $channelId: ChannelId!) {
-      createPost(input: {text: $text, channelId: $channelId, schedulingType: automatic, mode: shareNow}) {
+    sorgu = """mutation CreatePost($text: String!, $channelId: ChannelId!, $dueAt: DateTime) {
+      createPost(input: {text: $text, channelId: $channelId, schedulingType: automatic, mode: customScheduled, dueAt: $dueAt}) {
         ... on PostActionSuccess { post { id } }
         ... on MutationError { message }
       }
     }"""
-    govde = json.dumps({"query": sorgu, "variables": {"text": metin, "channelId": X_KANAL}}).encode()
+    govde = json.dumps({"query": sorgu, "variables": {"text": metin, "channelId": X_KANAL,
+        "dueAt": (datetime.now(timezone.utc) + timedelta(minutes=3)).strftime("%Y-%m-%dT%H:%M:%S.000Z")}}).encode()
     istek = urllib.request.Request("https://api.buffer.com", govde, {
         "Content-Type": "application/json", "Authorization": "Bearer " + os.environ["BUFFER_API_KEY"]})
     yanit = json.load(urllib.request.urlopen(istek, timeout=60))
