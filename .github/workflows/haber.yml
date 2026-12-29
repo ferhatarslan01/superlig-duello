@@ -25,7 +25,7 @@ jobs:
       - run: python haber_bot.py --saat 12
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_TIKTOK_API_KEY }}
           BUFFER_CHANNEL_ID: ${{ secrets.BUFFER_CHANNEL_ID }}
           HABER_MIN_KAYNAK: "1"
           HABER_CANLI: "1"
