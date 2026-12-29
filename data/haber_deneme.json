@@ -45,5 +45,25 @@
   ],
   "durum": "hata",
   "hata": "Buffer: Account is not allowed to perform this action"
+ },
+ {
+  "zaman": "2026-12-29T02:45:56.994594+00:00",
+  "tur": "diger",
+  "taslak": "Fenerbahçe, teknik direktör Emre Belözoğlu yönetiminde Antalya kampındaki ilk antrenmanını gerçekleştirdi.\n\nKaynak: Sabah Spor",
+  "linkler": [
+   "https://www.sabah.com.tr/spor/futbol/2026/12/28/fenerbahce-antalya-kampindaki-ilk-antrenmanini-yapti"
+  ],
+  "durum": "hata",
+  "hata": "Buffer: Account is not allowed to perform this action"
+ },
+ {
+  "zaman": "2026-12-29T02:45:57.615103+00:00",
+  "tur": "diger",
+  "taslak": "Trabzonspor'un 32 yaşındaki futbolcusu Metehan Mimaroğlu, sosyal medya hesabından yaptığı paylaşımla bordo-mavili takımdan ayrıldığını duyurdu.\n\nKaynak: Sabah Spor",
+  "linkler": [
+   "https://www.sabah.com.tr/spor/futbol/2026/12/28/metehan-mimaroglu-trabzonspordan-ayrildi"
+  ],
+  "durum": "hata",
+  "hata": "Buffer: Account is not allowed to perform this action"
  }
 ]
