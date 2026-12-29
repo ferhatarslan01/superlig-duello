@@ -41,11 +41,31 @@ METİN:
 
 
 def sayfa_metni(url):
+    return sayfa_oku(url)[0]
+
+
+def _gorsel_bul(h, url):
+    for kalip in (r'(?is)<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]*content=["\']([^"\']+)',
+                  r'(?is)<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\'](?:og:image|twitter:image)["\']'):
+        m = re.search(kalip, h)
+        if m:
+            g = html.unescape(m.group(1)).strip()
+            if g.startswith("//"):
+                g = "https:" + g
+            elif g.startswith("/"):
+                g = "/".join(url.split("/")[:3]) + g
+            if g.startswith("http") and not re.search(r"logo|placeholder|default|favicon", g, re.I):
+                return g
+    return None
+
+
+def sayfa_oku(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     h = urllib.request.urlopen(req, timeout=25).read().decode("utf-8", "ignore")
+    gorsel = _gorsel_bul(h, url)
     h = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", h)
     paragraflar = [haber.temizle(p) for p in re.findall(r"(?is)<p[^>]*>(.*?)</p>", h)]
-    return "\n".join(p for p in paragraflar if len(p) > 60)[:6000]
+    return "\n".join(p for p in paragraflar if len(p) > 60)[:6000], gorsel
 
 
 def gemini(prompt):
@@ -65,16 +85,17 @@ CALISMA_LIMIT = 2  # bir calismada en fazla bu kadar paylasim
 X_KANAL = os.environ.get("HABER_KANAL_ID") or "6b27776301be4a856c831528"
 
 
-def buffer_gonder(metin):
+def buffer_gonder(metin, gorsel=None):
     """X kanalina yalniz metin (Buffer, hemen paylas). BUFFER_API_KEY / BUFFER_CHANNEL_ID gerekir."""
-    sorgu = """mutation CreatePost($text: String!, $channelId: ChannelId!, $dueAt: DateTime) {
-      createPost(input: {text: $text, channelId: $channelId, schedulingType: automatic, mode: customScheduled, dueAt: $dueAt}) {
+    sorgu = """mutation CreatePost($text: String!, $channelId: ChannelId!, $dueAt: DateTime, $assets: [AssetInput!]) {
+      createPost(input: {text: $text, channelId: $channelId, schedulingType: automatic, mode: customScheduled, dueAt: $dueAt, assets: $assets}) {
         ... on PostActionSuccess { post { id } }
         ... on MutationError { message }
       }
     }"""
     govde = json.dumps({"query": sorgu, "variables": {"text": metin, "channelId": X_KANAL,
-        "dueAt": (datetime.now(timezone.utc) + timedelta(minutes=3)).strftime("%Y-%m-%dT%H:%M:%S.000Z")}}).encode()
+        "dueAt": (datetime.now(timezone.utc) + timedelta(minutes=3)).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        **({"assets": [{"image": {"url": gorsel}}]} if gorsel else {})}}).encode()
     istek = urllib.request.Request("https://api.buffer.com", govde, {
         "Content-Type": "application/json", "Authorization": "Bearer " + os.environ["BUFFER_API_KEY"]})
     yanit = json.load(urllib.request.urlopen(istek, timeout=60))
@@ -89,7 +110,7 @@ def buffer_gonder(metin):
 def sonuc_cikar(c):
     for h in c["haberler"]:
         try:
-            metin = sayfa_metni(h["link"])
+            metin, gorsel = sayfa_oku(h["link"])
         except Exception as e:
             print("sayfa okunamadi:", h["kaynak"], e, file=sys.stderr)
             continue
@@ -103,8 +124,8 @@ def sonuc_cikar(c):
         tweet = (j.get("tweet") or "").strip()
         if j.get("sonuc_var") and float(j.get("guven", 0)) >= 0.7 and 20 < len(tweet) <= 220 \
                 and not any(y in tweet.lower() for y in YASAK):
-            return tweet, h["kaynak"]
-    return None, None
+            return tweet, h["kaynak"], gorsel
+    return None, None, None
 
 
 def calistir(saat):
@@ -121,7 +142,7 @@ def calistir(saat):
         if anahtar in gorulen:
             continue
         gorulen.add(anahtar)  # sonuc yoksa da tekrar denemeyiz (kota)
-        tweet, kaynak = sonuc_cikar(c)
+        tweet, kaynak, gorsel = sonuc_cikar(c)
         if not tweet:
             print("elendi (sonuc yok/belirsiz):", c["haberler"][0]["baslik"])
             continue
@@ -134,7 +155,14 @@ def calistir(saat):
                 durum = "limit-doldu"
             else:
                 try:
-                    durum = "paylasildi:" + buffer_gonder(taslak)
+                    try:
+                        buffer_gonder(taslak, gorsel)
+                    except Exception as e:
+                        if not gorsel:
+                            raise
+                        print("gorselli gonderim olmadi, metinle denenecek:", e, file=sys.stderr)
+                        gorsel = None
+                        buffer_gonder(taslak)
                     durum = "paylasildi"
                 except Exception as e:
                     print("paylasim hatasi:", e, file=sys.stderr)
@@ -142,7 +170,7 @@ def calistir(saat):
                     hata_metni = str(e)[:300]
                     gorulen.discard(anahtar)  # gonderilemedi: sonraki calismada tekrar denensin
         kayit.append({"zaman": datetime.now(timezone.utc).isoformat(), "tur": c["tur"], "taslak": taslak,
-                      "linkler": [h["link"] for h in c["haberler"]], "durum": durum,
+                      "linkler": [h["link"] for h in c["haberler"]], "durum": durum, "gorsel": gorsel,
                       **({"hata": hata_metni} if durum == "hata" else {})})
         print("TASLAK (" + durum + "):\n" + taslak + "\n")
         yeni += 1
