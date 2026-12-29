@@ -61,6 +61,10 @@ GUNLUK_LIMIT = 8
 CALISMA_LIMIT = 2  # bir calismada en fazla bu kadar paylasim
 
 
+# StatDuel X kanali (Buffer). GitHub'taki BUFFER_CHANNEL_ID gizli degeri eski/yanlis oldugu icin kullanilmaz.
+X_KANAL = os.environ.get("HABER_KANAL_ID") or "6b27776301be4a856c831528"
+
+
 def buffer_gonder(metin):
     """X kanalina yalniz metin (Buffer, hemen paylas). BUFFER_API_KEY / BUFFER_CHANNEL_ID gerekir."""
     sorgu = """mutation CreatePost($text: String!, $channelId: ChannelId!) {
@@ -69,7 +73,7 @@ def buffer_gonder(metin):
         ... on MutationError { message }
       }
     }"""
-    govde = json.dumps({"query": sorgu, "variables": {"text": metin, "channelId": os.environ["BUFFER_CHANNEL_ID"]}}).encode()
+    govde = json.dumps({"query": sorgu, "variables": {"text": metin, "channelId": X_KANAL}}).encode()
     istek = urllib.request.Request("https://api.buffer.com", govde, {
         "Content-Type": "application/json", "Authorization": "Bearer " + os.environ["BUFFER_API_KEY"]})
     yanit = json.load(urllib.request.urlopen(istek, timeout=60))
@@ -90,7 +94,11 @@ def sonuc_cikar(c):
             continue
         if len(metin) < 300:
             continue
-        j = gemini(PROMPT % (h["baslik"], metin))
+        try:
+            j = gemini(PROMPT % (h["baslik"], metin))
+        except Exception as e:
+            print("gemini hatasi:", h["kaynak"], e, file=sys.stderr)
+            continue
         tweet = (j.get("tweet") or "").strip()
         if j.get("sonuc_var") and float(j.get("guven", 0)) >= 0.7 and 20 < len(tweet) <= 220 \
                 and not any(y in tweet.lower() for y in YASAK):
@@ -130,8 +138,11 @@ def calistir(saat):
                 except Exception as e:
                     print("paylasim hatasi:", e, file=sys.stderr)
                     durum = "hata"
+                    hata_metni = str(e)[:300]
+                    gorulen.discard(anahtar)  # gonderilemedi: sonraki calismada tekrar denensin
         kayit.append({"zaman": datetime.now(timezone.utc).isoformat(), "tur": c["tur"], "taslak": taslak,
-                      "linkler": [h["link"] for h in c["haberler"]], "durum": durum})
+                      "linkler": [h["link"] for h in c["haberler"]], "durum": durum,
+                      **({"hata": hata_metni} if durum == "hata" else {})})
         print("TASLAK (" + durum + "):\n" + taslak + "\n")
         yeni += 1
     DATA.mkdir(exist_ok=True)
